@@ -122,7 +122,7 @@
     </div>
     <div class="timer" aria-hidden="true"><div id="timerBar"></div></div>
     <div class="question">
-      <small>Hva betyr</small>
+      <small>Hva betyr <span id="qGrade"></span></small>
       <h2 id="qWord"></h2>
     </div>
     <div class="answers" id="answers"></div>
@@ -412,10 +412,16 @@ window.PENSUM = [
     return Array.from({ length: n }, (_, i) => `<i style="right:${10 + i * 14}px;background:${g.stripe}"></i>`).join("");
   };
 
-  $("grades").innerHTML = PENSUM.map((g) =>
+  $("grades").innerHTML = PENSUM.map((g, i) =>
     `<button class="grade" data-id="${g.id}" aria-pressed="false">
-       ${beltHtml(g)}<b>${g.grad}</b><small>${g.belte} · ${g.ord.length} ord</small>
+       ${beltHtml(g)}<b>${g.grad}</b><small>${g.belte} · ${poolFor(g).length} ord${i ? " inkl. tidligere pensum" : ""}</small>
      </button>`).join("");
+
+  // Man må kunne alt fra tidligere pensum: valgt grad + alle grader under.
+  // Hvert ord er [koreansk, norsk, grad]; feilsvarene hentes fra ordets egen grad.
+  function poolFor(g) {
+    return PENSUM.slice(0, PENSUM.indexOf(g) + 1).flatMap((x) => x.ord.map((w) => [w[0], w[1], x]));
+  }
 
   function selectGrade(id) {
     grade = PENSUM.find((g) => g.id === id) || null;
@@ -439,8 +445,9 @@ window.PENSUM = [
     mode = m;
     s = {
       score: 0, streak: 0, best: 0, correct: 0, answered: 0, lives: LIVES,
-      queue: shuffle(grade.ord), recent: [], missed: [], current: null, locked: false,
+      pool: poolFor(grade), recent: [], missed: [], current: null, locked: false,
     };
+    s.queue = shuffle(s.pool);
     show("game");
     nextQuestion();
   }
@@ -448,9 +455,9 @@ window.PENSUM = [
   function pickWord() {
     if (mode === "round") return s.queue.shift();
     // Uendelig: tilfeldig, men ikke et av de siste ordene
-    const avoid = Math.min(3, grade.ord.length - 1);
+    const avoid = Math.min(3, s.pool.length - 1);
     let w;
-    do { w = grade.ord[Math.floor(Math.random() * grade.ord.length)]; } while (s.recent.includes(w));
+    do { w = s.pool[Math.floor(Math.random() * s.pool.length)]; } while (s.recent.includes(w));
     s.recent.push(w); if (s.recent.length > avoid) s.recent.shift();
     return w;
   }
@@ -458,12 +465,13 @@ window.PENSUM = [
   function nextQuestion() {
     if (mode === "round" && s.queue.length === 0) return endGame();
     const word = pickWord();
-    const wrong = shuffle(grade.ord.filter((w) => w !== word && w[1] !== word[1])).slice(0, 3).map((w) => w[1]);
+    const wrong = shuffle(word[2].ord.filter((w) => w[0] !== word[0] && w[1] !== word[1])).slice(0, 3).map((w) => w[1]);
     const options = shuffle([word[1], ...wrong]);
     s.current = { word, options, start: performance.now() };
     s.locked = false;
 
     $("qWord").textContent = word[0];
+    $("qGrade").textContent = `· ${word[2].grad}`;
     $("answers").className = "answers";
     $("answers").innerHTML = options.map((o, i) =>
       `<button class="ans" data-key="${i + 1}" data-i="${i}">${esc(o)}</button>`).join("");
@@ -531,7 +539,7 @@ window.PENSUM = [
     $("hudGrade").textContent = grade.grad;
     $("hudProgress").textContent = mode === "inf"
       ? "♥".repeat(s.lives) + "♡".repeat(LIVES - s.lives)
-      : `${Math.min(s.answered + (s.locked ? 0 : 1), grade.ord.length)} / ${grade.ord.length}`;
+      : `${Math.min(s.answered + (s.locked ? 0 : 1), s.pool.length)} / ${s.pool.length}`;
     $("hudProgress").classList.toggle("lives", mode === "inf");
     $("hudProgress").setAttribute("aria-label", mode === "inf" ? `${s.lives} liv igjen` : "Spørsmål");
     $("hudStreak").textContent = `🔥 ${s.streak}`;
@@ -540,7 +548,7 @@ window.PENSUM = [
 
   function endGame() {
     cancelAnimationFrame(timer);
-    const key = `tkd-best-${grade.id}-${mode}`;
+    const key = `tkd-best-alle-${grade.id}-${mode}`;
     const prev = +localStorage.getItem(key) || 0;
     const record = s.score > prev;
     if (record) localStorage.setItem(key, s.score);
@@ -550,7 +558,7 @@ window.PENSUM = [
       : `${grade.grad} · runde ferdig`;
     $("resScore").textContent = `${s.score} poeng`;
     $("resBest").textContent = record ? "🏆 Ny rekord!" : `Rekord: ${prev} poeng`;
-    $("resCorrect").textContent = mode === "round" ? `${s.correct}/${grade.ord.length}` : s.correct;
+    $("resCorrect").textContent = mode === "round" ? `${s.correct}/${s.pool.length}` : s.correct;
     $("resStreak").textContent = s.best;
     $("resPct").textContent = s.answered ? `${Math.round((100 * s.correct) / s.answered)} %` : "–";
 

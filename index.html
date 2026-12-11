@@ -3,28 +3,32 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Taekwondo-pensumquiz</title>
+<title>Taekwondo-pensum · Tøyen Taekwondo Klubb</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥋</text></svg>">
 <style>
   :root {
-    --bg: #14121f; --panel: #221e33; --text: #f4f2fa; --muted: #a9a4bd;
+    --bg: #14121f; --panel: #221e33; --panel2: #2c2742; --text: #f4f2fa; --muted: #a9a4bd;
     --a: #d63a4a; --b: #2f6fd6; --c: #d6a11f; --d: #2f9e57;
-    --ok: #2f9e57; --bad: #d63a4a;
   }
   * { box-sizing: border-box; }
   body {
     margin: 0; min-height: 100vh; background: var(--bg); color: var(--text);
-    font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     display: flex; flex-direction: column; align-items: center;
   }
   main { width: 100%; max-width: 860px; padding: 16px; flex: 1; display: flex; flex-direction: column; }
   h1 { font-size: 1.8rem; margin: 8px 0 4px; text-align: center; }
-  .sub { color: var(--muted); text-align: center; margin: 0 0 20px; }
+  .sub { color: var(--muted); text-align: center; margin: 0 0 16px; }
   .hidden { display: none !important; }
   button { font: inherit; color: inherit; cursor: pointer; border: 0; }
-  button:focus-visible, input:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  button:focus-visible, a:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 
-  /* Start */
+  /* Faner */
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--panel); padding: 5px; border-radius: 12px; margin-bottom: 16px; }
+  .tabs a { text-align: center; padding: 10px; border-radius: 9px; color: var(--muted); text-decoration: none; font-weight: 700; }
+  .tabs a[aria-current="page"] { background: #fff; color: var(--bg); }
+
+  /* Beltevalg */
   .grades { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
   .grade {
     background: var(--panel); border-radius: 12px; padding: 12px; text-align: left;
@@ -45,16 +49,18 @@
   /* Spill */
   .hud { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
   .pill { background: var(--panel); padding: 6px 12px; border-radius: 999px; font-weight: 700; white-space: nowrap; }
+  .pill.quit { color: var(--muted); }
   .lives { letter-spacing: 2px; }
   .timer { height: 8px; background: var(--panel); border-radius: 4px; overflow: hidden; margin-bottom: 14px; }
   .timer div { height: 100%; background: #fff; width: 100%; }
   .question {
-    background: #fff; color: #14121f; border-radius: 14px; padding: 28px 16px; text-align: center;
-    margin-bottom: 14px; min-height: 140px; display: flex; flex-direction: column; justify-content: center;
+    background: #fff; color: #14121f; border-radius: 14px; padding: 24px 16px; text-align: center;
+    margin-bottom: 14px; min-height: 140px; display: flex; flex-direction: column; justify-content: center; align-items: center;
   }
   .question small { color: #6b6585; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; font-size: .75rem; }
   .question h2 { margin: 6px 0 0; font-size: clamp(1.6rem, 5vw, 2.6rem); word-break: break-word; }
-  .answers { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; flex: 1; }
+  .question svg { width: 120px; height: 110px; margin-top: 10px; color: #14121f; }
+  .answers { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .ans {
     border-radius: 12px; padding: 16px 14px 16px 52px; min-height: 92px; text-align: left; font-size: 1.05rem;
     font-weight: 600; position: relative; transition: opacity .2s, transform .1s; color: #fff;
@@ -87,34 +93,90 @@
   .missed li { margin-bottom: 4px; color: var(--muted); }
   .missed li b { color: var(--text); }
 
+  /* Pensum */
+  .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 12px; scrollbar-width: thin; }
+  .chip {
+    flex: none; background: var(--panel); border-radius: 999px; padding: 7px 12px; font-weight: 700; font-size: .9rem;
+    display: flex; align-items: center; gap: 7px; border: 2px solid transparent; white-space: nowrap;
+  }
+  .chip { color: inherit; text-decoration: none; }
+  .chip[aria-current="page"] { border-color: #fff; }
+  .chip .dot { width: 14px; height: 14px; border-radius: 50%; border: 1px solid #ffffff60; }
+  .page { background: var(--panel); border-radius: 16px; padding: 20px; }
+  .page h2 { margin: 0 0 4px; font-size: 1.6rem; }
+  .page h3 { margin: 26px 0 10px; font-size: 1.15rem; }
+  .page .belt { height: 18px; margin: 10px 0 18px; }
+  .krav { display: grid; grid-template-columns: minmax(110px, auto) 1fr; gap: 8px 16px; margin: 0; }
+  .krav dt { font-weight: 800; color: #ffd27a; }
+  .krav dd { margin: 0; }
+  table.ord { width: 100%; border-collapse: collapse; font-size: .95rem; }
+  table.ord th { text-align: left; color: var(--muted); font-weight: 700; padding: 6px 8px; border-bottom: 2px solid #3a3452; }
+  table.ord td { padding: 7px 8px; border-bottom: 1px solid #3a3452; vertical-align: top; }
+  table.ord td:first-child { font-weight: 700; width: 42%; word-break: break-word; }
+  .gwebox { display: flex; gap: 18px; background: var(--panel2); border-radius: 12px; padding: 16px; align-items: flex-start; }
+  .gwebox .sym { flex: none; background: #fff; color: #14121f; border-radius: 10px; padding: 12px; width: 110px; height: 110px; display: grid; place-items: center; }
+  .gwebox .sym svg { width: 84px; height: 84px; }
+  .gwebox p { margin: 0 0 10px; }
+  .rep { font-weight: 800; color: #ffd27a; }
+  .pager { display: flex; justify-content: space-between; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+  .pager button, .practice { padding: 11px 18px; border-radius: 10px; font-weight: 700; background: #3a3452; }
+  .practice { background: var(--b); margin-top: 20px; }
+  .page blockquote { margin: 10px 0; padding: 10px 14px; border-left: 4px solid #ffd27a; background: var(--panel2); border-radius: 0 8px 8px 0; }
+  .page table.grid { width: 100%; border-collapse: collapse; text-align: center; margin: 8px 0 14px; }
+  .page table.grid td { border: 1px solid #3a3452; padding: 8px; }
+  .page table.grid td.mid { color: var(--muted); }
+  .gwe-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; margin-top: 16px; }
+  .gwe-grid div { background: #fff; color: #14121f; border-radius: 10px; padding: 10px; text-align: center; font-weight: 700; }
+  .gwe-grid svg { width: 64px; height: 64px; display: block; margin: 0 auto 6px; }
+
   @media (max-width: 520px) {
     .answers { grid-template-columns: 1fr; }
     .ans { min-height: 64px; }
     .stats b { font-size: 1.2rem; }
+    .krav { grid-template-columns: 1fr; gap: 2px; }
+    .krav dd { margin-bottom: 10px; }
+    .gwebox { flex-direction: column; align-items: center; }
+    .page { padding: 16px; }
   }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
 <body>
-<noscript><p style="padding:16px;text-align:center">Spillet trenger JavaScript. Åpne fila i en vanlig nettleser (Safari, Chrome, Firefox).</p></noscript>
+<noscript><p style="padding:16px;text-align:center">Siden trenger JavaScript. Åpne den i en vanlig nettleser (Safari, Chrome, Firefox).</p></noscript>
 <main>
+  <nav class="tabs" id="tabs" aria-label="Hovedmeny">
+    <a href="#" id="tabQuiz">🎯 Quiz</a>
+    <a href="#pensum" id="tabPensum">📖 Pensum</a>
+  </nav>
+
   <!-- Startskjerm -->
   <section id="start">
     <h1>🥋 Taekwondo-pensumquiz</h1>
-    <p class="sub">Tøyen Taekwondo Klubb · velg beltet ditt og oversett ordene</p>
+    <p class="sub">Tøyen Taekwondo Klubb · velg beltet ditt – du får spørsmål fra hele pensumet opp til og med graden din</p>
 
     <div class="grades" id="grades" role="group" aria-label="Velg beltegrad"></div>
 
     <div class="modes">
-      <button class="mode" id="playRound" disabled>Runde<span>Alle ordene i graden én gang</span></button>
+      <button class="mode" id="playRound" disabled>Runde<span>Alle spørsmålene én gang</span></button>
       <button class="mode inf" id="playInf" disabled>Uendelig<span>Fortsett til du har brukt opp 3 liv</span></button>
     </div>
     <p class="hint">Tast 1–4 for å svare, Enter for neste.</p>
   </section>
 
+  <!-- Pensum -->
+  <section id="pensum" class="hidden">
+    <div class="chips" id="chips" role="navigation" aria-label="Kapitler"></div>
+    <article class="page" id="page"></article>
+    <div class="pager">
+      <button id="prevPage">← Forrige</button>
+      <button id="nextPage">Neste →</button>
+    </div>
+  </section>
+
   <!-- Spill -->
   <section id="game" class="hidden">
     <div class="hud">
+      <button class="pill quit" id="quitBtn" aria-label="Avslutt spillet">✕</button>
       <span class="pill" id="hudGrade"></span>
       <span class="pill" id="hudProgress"></span>
       <span class="pill" id="hudStreak" title="Riktige på rad"></span>
@@ -122,8 +184,9 @@
     </div>
     <div class="timer" aria-hidden="true"><div id="timerBar"></div></div>
     <div class="question">
-      <small>Hva betyr <span id="qGrade"></span></small>
+      <small><span id="qLabel"></span> <span id="qGrade"></span></small>
       <h2 id="qWord"></h2>
+      <div id="qImage"></div>
     </div>
     <div class="answers" id="answers"></div>
     <div class="feedback" id="feedback" aria-live="polite"></div>
@@ -150,278 +213,98 @@
   </section>
 </main>
 
-<script>
-// Ordlistene fra «Pensum – Tøyen Taekwondo Klubb», én liste per beltegrad.
-// [koreansk, norsk]. Spørsmål og feilalternativer hentes alltid fra samme grad.
-window.PENSUM = [
-  {
-    id: "10cup", grad: "10. cup", belte: "Hvitt belte", farge: "#ffffff", stripe: null,
-    ord: [
-      ["Il", "Første"],
-      ["Ap", "Front"],
-      ["Apseogi", "Kort stilling"],
-      ["Apkoobi", "Lang stilling"],
-      ["Joochoom seogi", "Ridestilling, parallelle føtter"],
-      ["Charyot seogi", "Rett stilling, hilsestilling"],
-      ["Kyung-nyeh", "Hilse"],
-      ["Joon-bi seogi", "Klarstilling"],
-      ["Naranhi", "Parallelle føtter"],
-      ["Jireugi", "Slag fra hoften med knyttet hånd"],
-      ["Bandae", "Samme hånd og fot"],
-      ["Baro", "Motsatt hånd og fot"],
-      ["Makki", "Blokk"],
-      ["Area", "Lav seksjon, fra beltet og ned"],
-      ["Momtong", "Midtseksjon, fra beltet til halsen"],
-      ["Eolgool", "Høy seksjon, fra halsen og opp"],
-      ["Chagi", "Spark"],
-      ["Ollyo", "Oppadgående (oppover)"],
-      ["Taegeuk", "Den store evigheten"],
-      ["Taekwondo", "Fot, hånd, kunst / veien å gå"],
-      ["Do-bok", "Treningsdrakt"],
-      ["Do-jang", "Treningssal"],
-      ["Apchaollyogi", "Oppadgående spark"],
-      ["Apchagi", "Frontspark"],
-      ["Keon (gwe)", "Himmelen og lyset / himmelriket"],
-    ],
-  },
-  {
-    id: "9cup", grad: "9. cup", belte: "Gult belte", farge: "#f5d000", stripe: null,
-    ord: [
-      ["Dwit", "Bak (over)"],
-      ["Dwitkoobi", "L-stilling (bakstilling) med ca. 70 % av vekten på bakerste fot"],
-      ["Pyeonhi-seogi", "Klarstilling med ca. 40° mellom beina"],
-      ["An", "Innside eller innover"],
-      ["Bakkat", "Utside eller utover"],
-      ["Hechyo-makki", "Adskillende blokkering"],
-      ["NKF", "Norges Kampsportforbund"],
-      ["NIF", "Norges idrettsforbund"],
-      ["ETU", "European Taekwondo Union"],
-      ["WTF", "World Taekwondo Federation"],
-      ["TTK", "Tøyen Taekwondo Klubb"],
-      ["Apnaeryo chagi", "Front / nedadgående spark"],
-      ["Poom", "Felles betegnelse for grunnteknikk"],
-      ["Poomse", "Imaginær kamp som illustrerer forsvar/angrep fra alle kanter"],
-      ["Gwe", "Triagram – symboliserer bl.a. ulike naturfenomener"],
-      ["Geodeureo makki", "Dobbel blokk"],
-      ["Naeryo", "Nedadgående"],
-      ["Momtong-bakkat-makki", "Utadgående blokkering fra innsiden av kroppen i midtseksjonen"],
-      ["Taegeuk (poomse)", "Navnet på våre poomser"],
-    ],
-  },
-  {
-    id: "8cup", grad: "8. cup", belte: "Oransje belte", farge: "#f08a1c", stripe: null,
-    ord: [
-      ["Yi", "Andre"],
-      ["Sonnal", "Knivhånd"],
-      ["Sonnal-makki", "Dobbel knivhåndsblokk"],
-      ["Hansonnal-makki", "Enkel knivhåndsblokk"],
-      ["Dollyo-chagi", "Sirkelspark"],
-      ["Kiereugi", "Kamp"],
-      ["Han-bon kiereugi", "Ett-stegs sparring"],
-      ["Sam-bon kiereugi", "Tre-stegs sparring"],
-      ["Oreun", "Høyre"],
-      ["Oen", "Venstre"],
-      ["Palmeok", "Håndledd"],
-      ["Tae (gwe)", "Glede"],
-    ],
-  },
-  {
-    id: "7cup", grad: "7. cup", belte: "Grønt belte", farge: "#2e9e44", stripe: null,
-    ord: [
-      ["Sam", "Tredje"],
-      ["Chigi", "Svingslag, eller slag som ikke kommer fra hoften"],
-      ["Yeop", "Side"],
-      ["Sonnal-bakkat-chigi", "Knivhåndslag – utadgående"],
-      ["Sonnal-an-chigi", "Knivhåndslag – innadgående"],
-      ["Sonnal-yeop-bakkat-chigi", "Knivhåndslag – utadgående til siden"],
-      ["Doobeon-jireugi", "To / dobbelt slag"],
-      ["Yeop-chagi", "Sidespark"],
-      ["Ri (gwe)", "Ild og sol"],
-    ],
-  },
-  {
-    id: "6cup", grad: "6. cup", belte: "Blått belte", farge: "#1f5fbf", stripe: null,
-    ord: [
-      ["Sah", "Fjerde"],
-      ["Pyonson-keut", "Fingerstikk / spydhånd"],
-      ["Chireugi", "Stikk eller gjennomboring"],
-      ["Jebipoom", "Forsvar utført med håndflaten (svalebevegelse)"],
-      ["Mok", "Hals"],
-      ["Jebipoom-mok-chigi", "Knivhåndslag mot hals"],
-      ["Dwit-chagi", "Bakspark (hestespark)"],
-      ["Jin (gwe)", "Lyn og torden"],
-    ],
-  },
-  {
-    id: "5cup", grad: "5. cup", belte: "Blått belte med rød stripe", farge: "#1f5fbf", stripe: "#d62828",
-    ord: [
-      ["Oh", "Femte"],
-      ["Deung", "Baksiden av knyttneven"],
-      ["Joomeok", "Knyttneve"],
-      ["Me", "Lillefingersiden av knyttneven"],
-      ["Batang-son", "Håndroten / håndflaten"],
-      ["Noolleo", "Nedadgående"],
-      ["Twieo", "Flyvende, hoppende"],
-      ["Koa-seogi", "Stilling med beina i kryss, bakerste fot som støtte"],
-      ["Palkoop", "Albue"],
-      ["Pyojeok", "Punkt"],
-      ["Deung-joomeok-chigi", "Slag med baksiden av knyttneven"],
-      ["Me-joomeok-naeryo-chigi", "Nedadgående slag med lillefingersiden av knyttneven"],
-      ["Batang-son-noolleo-makki", "Nedadgående blokkering med håndflaten"],
-      ["Paljo-chagi", "Baklengs spinnspark"],
-      ["Twieo-apchagi", "Hoppende apchagi"],
-      ["Seon (gwe)", "Vinden"],
-    ],
-  },
-  {
-    id: "4cup", grad: "4. cup", belte: "Rødt belte", farge: "#d62828", stripe: null,
-    ord: [
-      ["Yook", "Sjette"],
-      ["Chapko", "Gripe tak i"],
-      ["Jebipoom-hansonnal-bakkat-makki", "Forsvar med enkel knivhånd, utadgående blokkering"],
-      ["Area-hechyo-makki", "Lav adskillende blokkering"],
-      ["Batang-son-an-makki", "Innadgående blokkering med håndroten / håndflaten"],
-      ["Gam (gwe)", "Vann"],
-    ],
-  },
-  {
-    id: "3cup", grad: "3. cup", belte: "Rødt belte med én svart stripe", farge: "#d62828", stripe: "#111",
-    ord: [
-      ["Chil", "Syvende"],
-      ["Biteureo", "Utadgående"],
-      ["Beom-seogi", "Tigerstilling"],
-      ["Gawi-makki", "Saksblokkering"],
-      ["Eotgeoreo-makki", "Kryssblokkering"],
-      ["Jeochyo-jireugi", "Sirkelformet slag nedenfra og oppover"],
-      ["Mooreup", "Kne"],
-      ["Pyojeok-chagi", "Spark mot egen håndflate / punktspark"],
-      ["Biteureo-chagi", "Utadgående spark"],
-      ["Twieo-dwit-chagi", "Flyvende, hoppende spark bakover"],
-      ["Mooreup-chagi", "Knespark"],
-      ["Momtong-hechyo-makki", "Adskillende blokk i midtseksjonen"],
-      ["Sonnal-area-makki", "Lav dobbel knivhåndsblokk"],
-      ["Deung-joomeok-bakkat-chigi", "Utadgående svingslag med baksiden av knyttneven"],
-      ["Yeop-jireugi", "Sidelengs slag"],
-      ["Gan (gwe)", "Fjell"],
-    ],
-  },
-  {
-    id: "2cup", grad: "2. cup", belte: "Rødt belte med to svarte striper", farge: "#d62828", stripe: "#111",
-    ord: [
-      ["Pal", "Åttende"],
-      ["Oesanteul-makki", "Dobbel blokkering (lav foran, høy bak)"],
-      ["Dangyo", "Trekke ned"],
-      ["Teok", "Hake"],
-      ["Kyopa", "Brekking"],
-      ["Dangyo-teok-jireugi", "Holde motstanderen og slå med knyttneven"],
-      ["Doobal-dangsang-apchagi", "To apchagi i luften på ett hopp"],
-      ["Geodeureo-area-makki", "Lav dobbelblokkering"],
-      ["Taegeuk pal gwe", "De åtte første triagrammene"],
-      ["Gon (gwe)", "Jorden"],
-    ],
-  },
-  {
-    id: "1cup", grad: "1. cup", belte: "Rødt belte med tre svarte striper", farge: "#d62828", stripe: "#111",
-    ord: [
-      ["Hosinsul", "Selvforsvarsteknikker"],
-      ["Hansonnal-mok-bakkat-chigi", "Knivhåndslag mot halsen, hentet fra innsiden ved egen hals"],
-      ["Hansonnal-mok-an-chigi", "Knivhåndslag mot halsen, hentet fra utsiden av kroppen"],
-      ["Bakkat-palmeok-momtong-an-makki", "An-makki med samme arm og bein"],
-      ["Hansonnal-area-makki", "Enkel knivhånd, lav blokk"],
-      ["Kaljaebi", "Strupetak"],
-      ["Balmeok-chapko og mooreup-nullyeo-keokki", "Knekke kneet"],
-      ["An-palmeok-momtong-hechyo-makki", "Innsiden av armen utfører hechyo-makki"],
-      ["Joomeok-pyojeok-jireugi", "Slag mot egen håndflate"],
-      ["Pyeonson-keut-jeochyo-chireugi", "Åpen hånd-slag mot skrittet"],
-      ["Batang-son-nullyeo-makki", "Nedadgående blokk med åpen hånd, stopper foran solar plexus"],
-      ["Palkoop-yeop-chigi med joomeok-bat-cheo", "Sidelengs albueslag med den andre armen som støtte"],
-      ["Me-joomeok-pyojeok-area-chigi", "Hendene over hodet samles ned foran beltet: knyttneve treffer åpen hånd"],
-      ["Tongmilgi joon-bi", "Koryos klarstilling – symboliserer at man holder jordkloden"],
-      ["Koryo", "Navnet på et gammelt dynasti (918–1392)"],
-      ["Seonbae (gwe)", "Lærd mann"],
-    ],
-  },
-  {
-    id: "1dan", grad: "1. dan", belte: "Svart belte", farge: "#111", stripe: null,
-    ord: [
-      ["Batang-son-teok-chigi", "Slag oppover med håndflaten / håndroten"],
-      ["Hansonnal-momtong-makki", "Knivhåndsblokk ut og innover mot kroppen"],
-      ["Keumgang-makki", "Diamantformet blokk med begge hender i to retninger"],
-      ["Santeul-makki", "Dobbel blokk – første hånd ut og inn, andre hånd inn og ut"],
-      ["Keun-dolcheogi", "Stor hengsle-stilling – klarstilling og blokk av kroppen"],
-      ["Haktari-seogi", "Stå på ett bein med 22,5° bøy i kneet"],
-      ["Keumgang (gwe)", "Diamant"],
-    ],
-  },
-  {
-    id: "2dan", grad: "2. dan", belte: "Svart belte", farge: "#111", stripe: null,
-    ord: [
-      ["Miteuro paegi", "Trekker rundt"],
-      ["Jageum-dolcheogi", "Liten hengsle-stilling"],
-      ["Sonnal-area-hechyo-makki", "Lav adskillende blokkering med knivhånd"],
-      ["Keumgang-momtong-makki", "Diamantblokkering i midtseksjonen"],
-      ["Deung-joomeok-eolgool-bakkat-chigi", "Høyt utadgående slag med baksiden av knyttneven"],
-      ["Paektu (gwe)", "Lysende fjell"],
-    ],
-  },
-  {
-    id: "3dan", grad: "3. dan", belte: "Svart belte", farge: "#111", stripe: null,
-    ord: [
-      ["Gyopson joon-bi", "Klarstilling med hendene over hverandre"],
-      ["Palkoop-ollyo-chigi", "Oppadgående albueslag"],
-      ["An-palmeok-geodeureo-eolgool-yeop-makki", "Støtteblokkering etter sonnal-area-makki, i joochoom seogi"],
-      ["Deung-joomeok-dangyo-teok-chigi", "Slag med baksiden av knyttneven som skal treffe haka"],
-      ["Meonge-chigi", "Dobbelt albueslag"],
-      ["Hechyo-santeul-makki", "Utføres rett etter meonge-chigi – ligner keumgangs santeul-makki"],
-      ["Pyongwon (gwe)", "Stor slette"],
-    ],
-  },
-  {
-    id: "4dan", grad: "4. dan", belte: "Svart belte", farge: "#111", stripe: null,
-    ord: [
-      ["Nolpke bollyo seogi", "Reise seg opp fra joochoom seogi med rette bein"],
-      ["Sonnal-deung-momtong-hechyo-makki", "Innsiden av armen utfører adskillende knivhåndsblokkering"],
-      ["Geodeureo-deung-joomeok-eolgool-ap-chigi", "Støtteblokk og slag samtidig, i koa seogi"],
-      ["Sonnal-area-eotgeoreo-makki", "Kryssblokkering med knivhånd"],
-      ["Keureo-olligi", "Trekk oppover – knyttneve trekkes opp foran solar plexus"],
-      ["Hwangso-makki", "Tyreblokkering – løft begge knyttnever over hodet"],
-      ["Sonbadak-geodeureo-yeop-makki", "Momtong-an-makki med knivhånd som støtter hånden"],
-      ["Pyenson-keut-opeun-chireugi", "Åpne hånden, vri den innover og utfør fingerstikk"],
-      ["Bawi-milgi", "Dytte en stor stein"],
-      ["Chet-tan-jireugi", "Gaffelslag (to slag samtidig)"],
-      ["Sipjin (gwe)", "De 10 levetider"],
-    ],
-  },
-];
-</script>
+<script src="pensum.js"></script>
 <script>
 (() => {
   const SECONDS = 20;           // tid per spørsmål
   const LIVES = 3;
   const $ = (id) => document.getElementById(id);
   const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const ALL_GWE = PENSUM.filter((g) => g.gwe).map((g) => g.gwe);
 
+  // ---------- Gwe-tegninger ----------
+  // Trigrammer tegnes ovenfra og ned slik boka viser dem; dan-gradene har poomse-linjer.
+  const TEGN = {
+    seonbae: "M50 8V90M12 70H88M24 90H76",
+    keumgang: "M50 8V90M16 40V90M84 40V90M16 90H84",
+    paektu: "M12 14H88M50 14V86M12 86H88",
+    pyongwon: "M6 50H94",
+    sipjin: "M50 6V94M6 50H94",
+  };
+  function gweSvg(gwe) {
+    const label = `Symbolet for ${gwe.navn}`;
+    if (gwe.linjer) {
+      const rows = [...gwe.linjer].map((c, i) => {
+        const y = 6 + i * 32;
+        return c === "H"
+          ? `<rect x="0" y="${y}" width="100" height="20"/>`
+          : `<rect x="0" y="${y}" width="42" height="20"/><rect x="58" y="${y}" width="42" height="20"/>`;
+      }).join("");
+      return `<svg viewBox="0 0 100 96" fill="currentColor" role="img" aria-label="${label}">${rows}</svg>`;
+    }
+    return `<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="square" role="img" aria-label="${label}"><path d="${TEGN[gwe.tegn]}"/></svg>`;
+  }
+
+  // ---------- Belter ----------
+  const beltHtml = (g) => `<div class="belt" style="background:${g.farge}">${
+    Array.from({ length: g.striper }, (_, i) => `<i style="right:${10 + i * 14}px;background:${g.stripe}"></i>`).join("")}</div>`;
+
+  // ---------- Spørsmål ----------
+  // Ord: feilsvarene hentes fra samme grad. Gwe: hver grad har bare én, så feilsvarene hentes fra de andre
+  // gwe-ene – først de spilleren skal kunne, og bare fra høyere grader når det ikke er nok.
+  function questionsFor(g) {
+    const qs = g.ord.map((w) => ({
+      g, label: "Hva betyr", q: w[0], a: w[1],
+      wrong: g.ord.filter((x) => x[0] !== w[0]).map((x) => x[1]),
+      review: `<b>${esc(w[0])}</b> – ${esc(w[1])}`,
+    }));
+    const gw = g.gwe;
+    if (gw) {
+      const others = ALL_GWE.filter((x) => x !== gw);
+      qs.push(
+        { g, label: "Hvilken gwe er dette?", q: "", img: gweSvg(gw), a: gw.navn, felt: "navn", others,
+          review: `<b>Symbolet</b> er ${esc(gw.navn)}` },
+        { g, label: "Hva betyr gwe-en", q: gw.navn, a: gw.betyr, felt: "betyr", others,
+          review: `<b>${esc(gw.navn)}</b> betyr ${esc(gw.betyr.toLowerCase())}` },
+        { g, label: "Hva representerer", q: gw.navn, a: gw.representerer, felt: "representerer", others,
+          review: `<b>${esc(gw.navn)}</b> representerer ${esc(gw.representerer.toLowerCase())}` },
+      );
+    }
+    return qs;
+  }
+  // Man må kunne alt fra tidligere pensum: valgt grad + alle grader under.
+  const poolFor = (g) => PENSUM.slice(0, PENSUM.indexOf(g) + 1).flatMap(questionsFor);
+
+  // ---------- Navigasjon ----------
   let grade = null, mode = null, s = null, timer = null;
+  const SCREENS = ["start", "pensum", "game", "result"];
+  const current = (el, on) => (on ? el.setAttribute("aria-current", "page") : el.removeAttribute("aria-current"));
+  function show(id) {
+    SCREENS.forEach((x) => $(x).classList.toggle("hidden", x !== id));
+    $("tabs").classList.toggle("hidden", id === "game");
+    current($("tabQuiz"), id !== "pensum");
+    current($("tabPensum"), id === "pensum");
+  }
+  // #pensum/<kapittel> viser pensum; alt annet er quizen.
+  function route() {
+    const h = location.hash.replace(/^#/, "");
+    if (h.startsWith("pensum")) {
+      stopTimer();
+      show("pensum");
+      renderPage(h.split("/")[1] || (grade && grade.id) || PENSUM[0].id);
+    } else if (!$("pensum").classList.contains("hidden")) {
+      show("start");
+    }
+  }
+  window.addEventListener("hashchange", route);
+  $("tabQuiz").addEventListener("click", (e) => { e.preventDefault(); stopTimer(); history.pushState(null, "", location.pathname); show("start"); });
 
   // ---------- Startskjerm ----------
-  const beltHtml = (g) =>
-    `<div class="belt" style="background:${g.farge}">${g.stripe ? stripes(g) : ""}</div>`;
-  const stripes = (g) => {
-    const n = { "5cup": 1, "3cup": 1, "2cup": 2, "1cup": 3 }[g.id] || 0;
-    return Array.from({ length: n }, (_, i) => `<i style="right:${10 + i * 14}px;background:${g.stripe}"></i>`).join("");
-  };
-
   $("grades").innerHTML = PENSUM.map((g, i) =>
     `<button class="grade" data-id="${g.id}" aria-pressed="false">
-       ${beltHtml(g)}<b>${g.grad}</b><small>${g.belte} · ${poolFor(g).length} ord${i ? " inkl. tidligere pensum" : ""}</small>
+       ${beltHtml(g)}<b>${g.grad}</b><small>${g.belte} · ${poolFor(g).length} spørsmål${i ? " inkl. tidligere pensum" : ""}</small>
      </button>`).join("");
-
-  // Man må kunne alt fra tidligere pensum: valgt grad + alle grader under.
-  // Hvert ord er [koreansk, norsk, grad]; feilsvarene hentes fra ordets egen grad.
-  function poolFor(g) {
-    return PENSUM.slice(0, PENSUM.indexOf(g) + 1).flatMap((x) => x.ord.map((w) => [w[0], w[1], x]));
-  }
 
   function selectGrade(id) {
     grade = PENSUM.find((g) => g.id === id) || null;
@@ -432,46 +315,101 @@ window.PENSUM = [
   $("grades").addEventListener("click", (e) => {
     const b = e.target.closest(".grade"); if (b) selectGrade(b.dataset.id);
   });
-
   $("playRound").onclick = () => startGame("round");
   $("playInf").onclick = () => startGame("inf");
   $("againBtn").onclick = () => startGame(mode);
   $("menuBtn").onclick = () => show("start");
+  $("quitBtn").onclick = () => { stopTimer(); show("start"); };
 
-  function show(id) { ["start", "game", "result"].forEach((x) => $(x).classList.toggle("hidden", x !== id)); }
+  // ---------- Pensum ----------
+  const CHAPTERS = [...PENSUM.map((g) => ({ id: g.id, g })), ...VEDLEGG.map((v) => ({ id: v.id, v }))];
+  $("chips").innerHTML = CHAPTERS.map((c) => c.g
+    ? `<a class="chip" href="#pensum/${c.id}" data-id="${c.id}"><span class="dot" style="background:${c.g.farge}"></span>${c.g.grad}</a>`
+    : `<a class="chip" href="#pensum/${c.id}" data-id="${c.id}">${c.v.tittel}</a>`).join("");
+
+  let pageIdx = 0;
+  function renderPage(id) {
+    pageIdx = Math.max(0, CHAPTERS.findIndex((c) => c.id === id));
+    const c = CHAPTERS[pageIdx];
+    document.querySelectorAll(".chip").forEach((a) => {
+      const on = a.dataset.id === c.id;
+      current(a, on);
+      if (on) $("chips").scrollLeft = a.offsetLeft - $("chips").offsetLeft - ($("chips").clientWidth - a.offsetWidth) / 2;
+    });
+    $("page").innerHTML = c.g ? gradePage(c.g) : `<h2>${c.v.tittel}</h2>${c.v.html}`;
+    if (c.id === "tegne") {
+      $("alleGwe").innerHTML = ALL_GWE.filter((g) => g.linjer)
+        .map((g) => `<div>${gweSvg(g)}${g.navn}<br><small>${esc(g.betyr)}</small></div>`).join("");
+    }
+    const practice = $("page").querySelector(".practice");
+    if (practice) practice.onclick = () => { selectGrade(c.id); history.pushState(null, "", location.pathname); show("start"); window.scrollTo(0, 0); };
+    $("prevPage").disabled = pageIdx === 0;
+    $("nextPage").disabled = pageIdx === CHAPTERS.length - 1;
+    $("prevPage").style.visibility = pageIdx === 0 ? "hidden" : "";
+    $("nextPage").style.visibility = pageIdx === CHAPTERS.length - 1 ? "hidden" : "";
+    $("prevPage").textContent = pageIdx > 0 ? `← ${label(CHAPTERS[pageIdx - 1])}` : "";
+    $("nextPage").textContent = pageIdx < CHAPTERS.length - 1 ? `${label(CHAPTERS[pageIdx + 1])} →` : "";
+  }
+  const label = (c) => (c.g ? c.g.grad : c.v.tittel);
+  $("prevPage").onclick = () => { location.hash = `pensum/${CHAPTERS[pageIdx - 1].id}`; window.scrollTo(0, 0); };
+  $("nextPage").onclick = () => { location.hash = `pensum/${CHAPTERS[pageIdx + 1].id}`; window.scrollTo(0, 0); };
+
+  function gradePage(g) {
+    const krav = g.krav.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("");
+    const ord = g.ord.map(([k, n]) => `<tr><td>${esc(k)}</td><td>${esc(n)}</td></tr>`).join("");
+    const gw = g.gwe;
+    const gweHtml = gw
+      ? `<h3>Gwe: ${esc(gw.navn)}</h3>
+         <div class="gwebox"><div class="sym">${gweSvg(gw)}</div><div>
+           <p><b>${esc(gw.navn)}</b> = ${esc(gw.betyr.toLowerCase())}</p>
+           <p>${esc(gw.tekst)}</p>
+           <p class="rep">${esc(gw.navn)} representerer ${esc(gw.representerer.toLowerCase())}.</p>
+         </div></div>`
+      : `<h3>Gwe</h3><p>Ingen ny gwe – samme poomse som 10. cup (Keon).</p>`;
+    return `<h2>Pensum for ${g.grad}</h2><div>${g.belte}</div>${beltHtml(g)}
+      <dl class="krav">${krav}</dl>
+      <h3>Teori – koreansk og norsk</h3>
+      <table class="ord"><thead><tr><th>Koreansk</th><th>Norsk</th></tr></thead><tbody>${ord}</tbody></table>
+      ${gweHtml}
+      <button class="practice">🎯 Øv på ${g.grad} i quizen</button>`;
+  }
 
   // ---------- Spill ----------
   function startGame(m) {
     mode = m;
-    s = {
-      score: 0, streak: 0, best: 0, correct: 0, answered: 0, lives: LIVES,
-      pool: poolFor(grade), recent: [], missed: [], current: null, locked: false,
-    };
-    s.queue = shuffle(s.pool);
+    const pool = poolFor(grade);
+    s = { pool, queue: shuffle(pool), known: new Set(pool.map((q) => q.g.gwe).filter(Boolean)), score: 0, streak: 0, best: 0, correct: 0, answered: 0,
+          lives: LIVES, recent: [], missed: [], current: null, locked: false };
     show("game");
     nextQuestion();
   }
 
-  function pickWord() {
+  function pickQuestion() {
     if (mode === "round") return s.queue.shift();
-    // Uendelig: tilfeldig, men ikke et av de siste ordene
-    const avoid = Math.min(3, s.pool.length - 1);
-    let w;
-    do { w = s.pool[Math.floor(Math.random() * s.pool.length)]; } while (s.recent.includes(w));
-    s.recent.push(w); if (s.recent.length > avoid) s.recent.shift();
-    return w;
+    // Uendelig: tilfeldig, men ikke et av de siste spørsmålene
+    const avoid = Math.min(5, s.pool.length - 1);
+    let q;
+    do { q = s.pool[Math.floor(Math.random() * s.pool.length)]; } while (s.recent.includes(q));
+    s.recent.push(q); if (s.recent.length > avoid) s.recent.shift();
+    return q;
   }
 
   function nextQuestion() {
     if (mode === "round" && s.queue.length === 0) return endGame();
-    const word = pickWord();
-    const wrong = shuffle(word[2].ord.filter((w) => w[0] !== word[0] && w[1] !== word[1])).slice(0, 3).map((w) => w[1]);
-    const options = shuffle([word[1], ...wrong]);
-    s.current = { word, options, start: performance.now() };
+    const q = pickQuestion();
+    const wrong = q.felt
+      ? [...shuffle(q.others.filter((x) => s.known.has(x))), ...shuffle(q.others.filter((x) => !s.known.has(x)))]
+          .slice(0, 3).map((x) => x[q.felt])
+      : shuffle([...new Set(q.wrong)].filter((x) => x !== q.a)).slice(0, 3);
+    const options = shuffle([q.a, ...wrong]);
+    s.current = { q, options, start: performance.now() };
     s.locked = false;
 
-    $("qWord").textContent = word[0];
-    $("qGrade").textContent = `· ${word[2].grad}`;
+    $("qLabel").textContent = q.label;
+    $("qGrade").textContent = `· ${q.g.grad}`;
+    $("qWord").textContent = q.q;
+    $("qWord").classList.toggle("hidden", !q.q);
+    $("qImage").innerHTML = q.img || "";
     $("answers").className = "answers";
     $("answers").innerHTML = options.map((o, i) =>
       `<button class="ans" data-key="${i + 1}" data-i="${i}">${esc(o)}</button>`).join("");
@@ -481,8 +419,9 @@ window.PENSUM = [
     runTimer();
   }
 
+  function stopTimer() { cancelAnimationFrame(timer); }
   function runTimer() {
-    cancelAnimationFrame(timer);
+    stopTimer();
     const tick = () => {
       const left = Math.max(0, 1 - (performance.now() - s.current.start) / (SECONDS * 1000));
       $("timerBar").style.width = `${left * 100}%`;
@@ -495,12 +434,12 @@ window.PENSUM = [
   function answer(i) {
     if (s.locked) return;
     s.locked = true;
-    cancelAnimationFrame(timer);
-    const { word, options, start } = s.current;
-    const ok = options[i] === word[1];
+    stopTimer();
+    const { q, options, start } = s.current;
+    const ok = options[i] === q.a;
     const btns = [...$("answers").children];
     $("answers").classList.add("answered");
-    btns.forEach((b, j) => { if (options[j] === word[1]) b.classList.add("right"); });
+    btns.forEach((b, j) => { if (options[j] === q.a) b.classList.add("right"); });
     if (i >= 0) btns[i].classList.add("picked", ok ? "right" : "wrong");
     s.answered++;
 
@@ -514,9 +453,9 @@ window.PENSUM = [
       fb.className = "feedback ok";
     } else {
       s.streak = 0;
-      s.missed.push(word);
+      s.missed.push(q);
       if (mode === "inf") s.lives--;
-      fb.textContent = (i < 0 ? "Tiden er ute! " : "Feil. ") + `${word[0]} = ${word[1]}`;
+      fb.textContent = (i < 0 ? "Tiden er ute! " : "Feil. ") + `Riktig svar: ${q.a}`;
       fb.className = "feedback bad";
     }
     hud();
@@ -547,8 +486,8 @@ window.PENSUM = [
   }
 
   function endGame() {
-    cancelAnimationFrame(timer);
-    const key = `tkd-best-alle-${grade.id}-${mode}`;
+    stopTimer();
+    const key = `tkd-best-v3-${grade.id}-${mode}`;
     const prev = +localStorage.getItem(key) || 0;
     const record = s.score > prev;
     if (record) localStorage.setItem(key, s.score);
@@ -562,17 +501,18 @@ window.PENSUM = [
     $("resStreak").textContent = s.best;
     $("resPct").textContent = s.answered ? `${Math.round((100 * s.correct) / s.answered)} %` : "–";
 
-    const uniq = [...new Map(s.missed.map((w) => [w[0], w])).values()];
+    const uniq = [...new Set(s.missed)];
     $("missed").innerHTML = uniq.length
-      ? `<h3>Ord å øve på</h3><ul>${uniq.map((w) => `<li><b>${esc(w[0])}</b> – ${esc(w[1])}</li>`).join("")}</ul>`
+      ? `<h3>Å øve på</h3><ul>${uniq.map((q) => `<li>${q.review} <small>(${q.g.grad})</small></li>`).join("")}</ul>`
       : "";
     show("result");
     $("againBtn").focus();
   }
 
-  // Husk siste valgte grad
+  // Oppstart
   const saved = localStorage.getItem("tkd-grade");
   if (saved) selectGrade(saved);
+  if (location.hash.startsWith("#pensum")) route(); else show("start");
 })();
 </script>
 </body>

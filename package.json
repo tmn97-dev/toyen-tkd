@@ -1,0 +1,9 @@
+{
+  "name": "toyen-tkd",
+  "private": true,
+  "description": "Pensumquiz og teoriprøve for Tøyen Taekwondo Klubb",
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "@libsql/client": "^0.18.0"
+  }
+}

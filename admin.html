@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Trener · Teoriprøve</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥋</text></svg>">
+<style>
+  :root { --bg: #14121f; --panel: #221e33; --panel2: #2c2742; --text: #f4f2fa; --muted: #a9a4bd; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--text); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; display: flex; justify-content: center; }
+  main { width: 100%; max-width: 1000px; padding: 16px; }
+  h1 { margin: 16px 0; }
+  .hidden { display: none !important; }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; border: 0; padding: 11px 16px; border-radius: 10px; font-weight: 700; background: #3a3452; }
+  button.primary { background: #fff; color: var(--bg); }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  input, select { padding: 11px 12px; border-radius: 10px; border: 2px solid #3a3452; background: var(--panel2); }
+  .card { background: var(--panel); border-radius: 16px; padding: 18px; margin-bottom: 16px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .row input[name="navn"] { flex: 1; min-width: 180px; }
+  .err { color: #ff8a95; min-height: 1.3em; margin: 8px 0 0; }
+  .ok { color: #6fe39a; }
+  .muted { color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+  th { text-align: left; color: var(--muted); padding: 8px; border-bottom: 2px solid #3a3452; white-space: nowrap; }
+  td { padding: 8px; border-bottom: 1px solid #3a3452; vertical-align: middle; }
+  td.kode { font-family: ui-monospace, Menlo, monospace; font-size: 1.1rem; letter-spacing: .12em; font-weight: 700; }
+  .tag { padding: 3px 9px; border-radius: 999px; font-size: .8rem; font-weight: 700; white-space: nowrap; }
+  .tag.Levert { background: #2f9e57; } .tag.Pågår { background: #d6a11f; color: #14121f; } .tag.Ikke { background: #3a3452; }
+  td button { padding: 6px 10px; font-size: .85rem; }
+  .scroll { overflow-x: auto; }
+  .stats { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 10px; }
+  @media print {
+    body { background: #fff; color: #000; } .noprint { display: none !important; }
+    .card { background: none; padding: 0; } td, th { border-color: #999; color: #000; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>🥋 Teoriprøve – trener</h1>
+
+  <form class="card" id="loginForm">
+    <label for="pw"><b>Trenerpassord</b></label>
+    <div class="row" style="margin-top:8px">
+      <input type="password" id="pw" autocomplete="current-password" required style="flex:1">
+      <button class="primary">Logg inn</button>
+    </div>
+    <p class="err" id="loginErr" role="alert"></p>
+  </form>
+
+  <div id="app" class="hidden">
+    <form class="card noprint" id="addForm">
+      <b>Legg til elev</b>
+      <p class="muted" style="margin:4px 0 10px">Eleven får en engangskode. Prøven gjelder valgt grad og alt pensum under.</p>
+      <div class="row">
+        <input name="navn" placeholder="Navn" required maxlength="100" aria-label="Navn">
+        <select name="grad" id="gradSel" required aria-label="Grad"></select>
+        <button class="primary">Lag kode</button>
+      </div>
+      <p class="err" id="addMsg" role="status"></p>
+    </form>
+
+    <div class="card">
+      <div class="row noprint" style="justify-content:space-between;margin-bottom:12px">
+        <div class="stats" id="stats"></div>
+        <div class="row">
+          <button id="refresh">↻ Oppdater</button>
+          <button id="print">🖨 Skriv ut koder</button>
+          <button class="primary" id="csv">⬇ Last ned CSV</button>
+        </div>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Navn</th><th>Grad</th><th>Kode</th><th>Status</th><th>Resultat</th><th>Tid</th><th class="noprint"></th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <p class="muted noprint" style="font-size:.9rem;margin-bottom:0">Elevene går til <b id="url"></b> og skriver inn koden. Lista oppdateres hvert 15. sekund.</p>
+    </div>
+  </div>
+</main>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  let pw = sessionStorage.getItem("tkd-trener") || "", timer = null, gradeLoaded = false;
+  $("url").textContent = `${location.origin}/prove`;
+
+  async function api(method, body, query = "") {
+    const r = await fetch(`/api/admin${query}`, {
+      method, headers: { "x-passord": pw, ...(body ? { "Content-Type": "application/json" } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    if (query.includes("csv") && r.ok) return r.blob();
+    const data = await r.json().catch(() => ({ feil: "Uventet svar fra serveren." }));
+    if (!r.ok) throw Object.assign(new Error(data.feil || "Noe gikk galt."), { status: r.status });
+    return data;
+  }
+
+  async function load() {
+    try {
+      const { elever, grader } = await api("GET");
+      if (!gradeLoaded) {
+        $("gradSel").innerHTML = `<option value="">Velg grad</option>` + grader.map((g) => `<option value="${g.id}">${g.grad}</option>`).join("");
+        gradeLoaded = true;
+      }
+      $("loginForm").classList.add("hidden"); $("app").classList.remove("hidden");
+      render(elever);
+    } catch (err) {
+      if (err.status === 401) { sessionStorage.removeItem("tkd-trener"); pw = ""; }
+      $("loginForm").classList.remove("hidden"); $("app").classList.add("hidden");
+      $("loginErr").textContent = err.message;
+      clearInterval(timer);
+    }
+  }
+
+  function render(elever) {
+    const n = (s) => elever.filter((e) => e.status === s).length;
+    $("stats").innerHTML = `<span>${elever.length} elever</span><span>${n("Ikke startet")} ikke startet</span><span>${n("Pågår")} pågår</span><span>${n("Levert")} levert</span>`;
+    const naa = Date.now();
+    $("rows").innerHTML = elever.map((e) => {
+      const res = e.status === "Levert" ? `<b>${e.riktige}/${e.antall}</b> (${Math.round((100 * e.riktige) / e.antall)} %)` : "";
+      const tid = e.status === "Levert" ? `${Math.max(0, Math.round((e.levert - e.start) / 60000))} min`
+        : e.status === "Pågår" ? `${Math.max(0, Math.ceil((e.frist - naa) / 60000))} min igjen · ${e.besvart} svar` : "";
+      return `<tr><td>${esc(e.navn)}</td><td>${esc(e.gradNavn)}</td><td class="kode">${esc(e.kode)}</td>
+        <td><span class="tag ${esc(e.status.split(" ")[0])}">${esc(e.status)}</span></td><td>${res}</td><td>${tid}</td>
+        <td class="noprint"><button data-slett="${e.id}" data-navn="${esc(e.navn)}">Slett</button></td></tr>`;
+    }).join("") || `<tr><td colspan="7" class="muted">Ingen elever ennå.</td></tr>`;
+  }
+
+  $("loginForm").addEventListener("submit", (e) => {
+    e.preventDefault(); pw = $("pw").value; sessionStorage.setItem("tkd-trener", pw); $("loginErr").textContent = "";
+    load(); clearInterval(timer); timer = setInterval(load, 15000);
+  });
+
+  $("addForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    try {
+      const { kode } = await api("POST", { handling: "legg-til", navn: f.get("navn"), grad: f.get("grad") });
+      $("addMsg").className = "ok"; $("addMsg").textContent = `${f.get("navn")} har fått koden ${kode}.`;
+      e.target.elements.navn.value = ""; e.target.elements.navn.focus();
+      load();
+    } catch (err) { $("addMsg").className = "err"; $("addMsg").textContent = err.message; }
+  });
+
+  $("rows").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-slett]"); if (!b) return;
+    if (!confirm(`Slette ${b.dataset.navn} og eventuelt resultat? Dette kan ikke angres.`)) return;
+    await api("POST", { handling: "slett", id: +b.dataset.slett }); load();
+  });
+
+  $("refresh").onclick = load;
+  $("print").onclick = () => window.print();
+  $("csv").onclick = async () => {
+    const blob = await api("GET", null, "?format=csv");
+    const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: `teoriprove-${new Date().toISOString().slice(0, 10)}.csv` });
+    a.click(); URL.revokeObjectURL(a.href);
+  };
+
+  if (pw) { load(); timer = setInterval(load, 15000); }
+})();
+</script>
+</body>
+</html>

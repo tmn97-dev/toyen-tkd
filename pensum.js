@@ -1,6 +1,7 @@
 // «Pensum – Tøyen Taekwondo Klubb», digitalisert.
 // ord: [koreansk, norsk]. krav: [overskrift, tekst]. gwe.linjer: tegnet ovenfra og ned
-// slik boka viser dem (H = hel linje, B = brutt linje); gwe.tegn: poomse-linjen for dan-gradene.
+// (H = hel linje, B = brutt linje). Boka viser pal-gwe-ene opp ned; disse er riktig vei.
+// gwe.tegn: poomse-linjen for 1. cup og dan-gradene.
 window.PENSUM = [
   {
     id: "10cup", grad: "10. cup", belte: "Hvitt belte", farge: "#ffffff", striper: 0,
@@ -98,7 +99,7 @@ window.PENSUM = [
       ["Palmeok", "Håndledd"],
     ],
     gwe: {
-      navn: "Tae", betyr: "Glede", representerer: "Utvendig mykhet og innvendig hardhet", linjer: "HHB",
+      navn: "Tae", betyr: "Glede", representerer: "Utvendig mykhet og innvendig hardhet", linjer: "BHH",
       tekst: "Gwe-en symboliserer glede ved å utføre poomse-en med kraft og smidighet, i en sinnsstemning hvor smil og rettskaffenhet får råde. Denne gwe-en representerer tae (glede), symbolisert ved en innsjø. Den er feminin.",
     },
   },
@@ -145,7 +146,7 @@ window.PENSUM = [
       ["Dwit-chagi", "Bakspark (hestespark)"],
     ],
     gwe: {
-      navn: "Jin", betyr: "Lyn og torden", representerer: "Reager rolig og modig", linjer: "HBB",
+      navn: "Jin", betyr: "Lyn og torden", representerer: "Reager rolig og modig", linjer: "BBH",
       tekst: "Her anvendes palgwe-begrepet jin, som er maskulint. Jin representerer lyn og torden. Sah jang skal lære oss å reagere rolig og modig når vi stilles overfor truende fare (som tordenvær), i bevissthet om at faren er over like plutselig som den oppsto.",
     },
   },
@@ -178,7 +179,7 @@ window.PENSUM = [
       ["Twieo-apchagi", "Hoppende apchagi"],
     ],
     gwe: {
-      navn: "Seon", betyr: "Vinden", representerer: "Mektig kraft, rolig i forhold til styrke / svakhet", linjer: "BHH",
+      navn: "Seon", betyr: "Vinden", representerer: "Mektig kraft, rolig i forhold til styrke / svakhet", linjer: "HHB",
       tekst: "Oh jang anvender begrepet seon, som er feminint og symboliserer vinden. Seon kan variere fra mykt og ettergivende som en varm sommerbris, til voldsomt og steilt som en storm.",
     },
   },
@@ -232,7 +233,7 @@ window.PENSUM = [
       ["Yeop-jireugi", "Sidelengs slag"],
     ],
     gwe: {
-      navn: "Gan", betyr: "Fjell", representerer: "Massivt / fast", linjer: "BBH",
+      navn: "Gan", betyr: "Fjell", representerer: "Massivt / fast", linjer: "HBB",
       tekst: "Her anvendes palgwe-prinsippet gan, som symboliserer fjell. Det er maskulint, og fullstendig stødig og stabilt som fjellet. Gan uttrykker at man ikke skal forhaste seg. Eleven skal lære å handle bare når det er nødvendig, og da handle raskt – for så å stoppe plutselig og stå stødig som en klippe. I sparring brukes dette begrepet for å eliminere overflødige bevegelser som tærer på kreftene.",
     },
   },

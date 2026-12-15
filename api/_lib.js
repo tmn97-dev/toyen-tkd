@@ -84,6 +84,23 @@ function lagProve(gradId) {
 const TEGN = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 const nyKode = () => Array.from({ length: 6 }, () => TEGN[crypto.randomInt(TEGN.length)]).join("");
 
+// Legger inn en elev med en ny, unik engangskode og returnerer koden.
+async function nyElev(navn, grad) {
+  for (let forsok = 0; forsok < 5; forsok++) {
+    const kode = nyKode();
+    try {
+      await db.execute({
+        sql: "INSERT INTO elever (navn, grad, kode, opprettet) VALUES (?, ?, ?, ?)",
+        args: [navn, grad, kode, Date.now()],
+      });
+      return kode;
+    } catch (e) {
+      if (!String(e.message).includes("UNIQUE")) throw e; // kodekollisjon: prøv en ny
+    }
+  }
+  throw new Error("Klarte ikke å lage en unik kode.");
+}
+
 // Fullfører en prøve: regner ut poeng fra lagrede svar.
 async function fullfor(rad, naa) {
   const sp = JSON.parse(rad.sporsmal);
@@ -118,5 +135,5 @@ function sjekkPassord(req) {
 }
 
 module.exports = {
-  db, skjema, PENSUM, PROVETID_MS, SLINGRINGSMONN_MS, lagProve, nyKode, fullfor, leverUtlopte, lesBody, sjekkPassord,
+  db, skjema, PENSUM, PROVETID_MS, SLINGRINGSMONN_MS, lagProve, nyKode, nyElev, fullfor, leverUtlopte, lesBody, sjekkPassord,
 };

@@ -3,7 +3,7 @@
 // GET ?format=csv          -> resultater som CSV (semikolon, åpnes rett i Excel)
 // POST { handling: "legg-til", navn, grad }   -> ny elev med engangskode
 // POST { handling: "slett", id }
-const { db, skjema, PENSUM, nyKode, leverUtlopte, lesBody, sjekkPassord } = require("./_lib");
+const { db, skjema, PENSUM, nyElev, leverUtlopte, lesBody, sjekkPassord } = require("./_lib");
 
 const GRADER = new Map(PENSUM.map((g) => [g.id, g.grad]));
 const tid = (ms) => (ms ? new Date(Number(ms)).toLocaleString("nb-NO", { timeZone: "Europe/Oslo" }) : "");
@@ -57,19 +57,7 @@ module.exports = async (req, res) => {
       const navn = String(body.navn || "").trim().slice(0, 100);
       if (!navn) return res.status(400).json({ feil: "Skriv inn navnet." });
       if (!GRADER.has(body.grad)) return res.status(400).json({ feil: "Velg en grad." });
-      for (let forsok = 0; forsok < 5; forsok++) {
-        try {
-          const kode = nyKode();
-          await db.execute({
-            sql: "INSERT INTO elever (navn, grad, kode, opprettet) VALUES (?, ?, ?, ?)",
-            args: [navn, body.grad, kode, Date.now()],
-          });
-          return res.json({ kode });
-        } catch (e) {
-          if (!String(e.message).includes("UNIQUE")) throw e; // kodekollisjon: prøv en ny
-        }
-      }
-      return res.status(500).json({ feil: "Klarte ikke å lage en unik kode." });
+      return res.json({ kode: await nyElev(navn, body.grad) });
     }
     if (body.handling === "slett") {
       await db.execute({ sql: "DELETE FROM elever WHERE id = ?", args: [Number(body.id)] });

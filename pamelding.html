@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Påmelding til gradering · Tøyen Taekwondo Klubb</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥋</text></svg>">
+<style>
+  :root { --bg: #14121f; --panel: #221e33; --panel2: #2c2742; --text: #f4f2fa; --muted: #a9a4bd; --b: #2f6fd6; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--text); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; display: flex; justify-content: center; }
+  main { width: 100%; max-width: 760px; padding: 16px; }
+  h1 { font-size: 1.7rem; margin: 10px 0 4px; text-align: center; }
+  .sub { color: var(--muted); text-align: center; margin: 0 0 20px; }
+  .hidden { display: none !important; }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; border: 0; }
+  button:focus-visible, input:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  .card { background: var(--panel); border-radius: 16px; padding: 18px; margin-bottom: 14px; }
+  label.step, legend { display: block; font-weight: 800; font-size: 1.1rem; margin-bottom: 4px; padding: 0; }
+  .help { color: var(--muted); margin: 0 0 12px; font-size: .95rem; }
+  input[type="text"] { width: 100%; padding: 13px 14px; border-radius: 10px; border: 2px solid #3a3452; background: var(--panel2); font-size: 1.05rem; }
+  fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+  .grades { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+  .grade {
+    background: var(--panel2); border-radius: 12px; padding: 12px; text-align: left;
+    border: 3px solid transparent; display: flex; flex-direction: column; gap: 8px;
+  }
+  .grade[aria-checked="true"] { border-color: #fff; background: #3a3452; }
+  .grade b { font-size: 1.05rem; }
+  .grade small { color: var(--muted); }
+  .belt { height: 22px; border-radius: 4px; border: 1px solid #ffffff40; position: relative; overflow: hidden; }
+  .belt i { position: absolute; top: 0; bottom: 0; width: 10px; }
+  .submit { width: 100%; padding: 16px; border-radius: 12px; background: #fff; color: var(--bg); font-weight: 800; font-size: 1.1rem; }
+  .submit:disabled { opacity: .6; cursor: wait; }
+  .err { color: #ff8a95; min-height: 1.4em; margin: 10px 0 0; font-weight: 600; }
+  .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+  .done { text-align: center; padding: 30px 18px; }
+  .done .big { font-size: 3rem; }
+  .done .belt { max-width: 260px; margin: 16px auto; }
+  .done button { margin-top: 18px; padding: 12px 20px; border-radius: 10px; background: #3a3452; font-weight: 700; }
+  .done a { color: #9cc2ff; }
+</style>
+</head>
+<body>
+<noscript><p style="padding:16px;text-align:center">Siden trenger JavaScript. Åpne den i en vanlig nettleser.</p></noscript>
+<main>
+  <h1>🥋 Påmelding til gradering</h1>
+  <p class="sub">Tøyen Taekwondo Klubb · voksenpartiet</p>
+
+  <form id="form" novalidate>
+    <div class="card">
+      <label class="step" for="navn">1. Navnet ditt</label>
+      <p class="help">Fornavn og etternavn.</p>
+      <input type="text" id="navn" name="navn" autocomplete="name" maxlength="100" required>
+      <div class="hp" aria-hidden="true"><label>Nettside <input name="nettside" tabindex="-1" autocomplete="off"></label></div>
+    </div>
+
+    <fieldset class="card">
+      <legend>2. Hvilket belte har du i dag?</legend>
+      <p class="help">Trykk på beltet du har nå. Er du ny i klubben, velger du hvitt belte.</p>
+      <div class="grades" id="grades" role="radiogroup" aria-label="Beltet ditt i dag"></div>
+    </fieldset>
+
+    <button class="submit" id="submit">Meld meg på</button>
+    <p class="err" id="err" role="alert"></p>
+  </form>
+
+  <div class="card done hidden" id="done" role="status">
+    <div class="big">✅</div>
+    <h2 id="doneTitle"></h2>
+    <div id="doneBelt"></div>
+    <p id="doneText"></p>
+    <p class="help">Koden til teoriprøven får du av treneren når prøven skal tas. Vil du øve først, finner du pensum og quiz på <a href="/">forsiden</a>.</p>
+    <button id="again">Meld på en til</button>
+  </div>
+</main>
+
+<script src="pensum.js"></script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const beltHtml = (g) => `<div class="belt" style="background:${g.farge}">${
+    Array.from({ length: g.striper }, (_, i) => `<i style="right:${12 + i * 18}px;background:${g.stripe}"></i>`).join("")}</div>`;
+  let valgt = null;
+
+  $("grades").innerHTML = PENSUM.map((g, i) =>
+    `<button type="button" class="grade" role="radio" aria-checked="false" tabindex="${i ? -1 : 0}" data-id="${g.id}">
+       ${beltHtml(g)}<b>${g.belte}</b><small>${g.grad}</small>
+     </button>`).join("");
+  const knapper = [...document.querySelectorAll(".grade")];
+
+  function velg(id, fokus) {
+    valgt = id;
+    knapper.forEach((b) => {
+      const on = b.dataset.id === id;
+      b.setAttribute("aria-checked", on);
+      b.tabIndex = on || (!id && b === knapper[0]) ? 0 : -1;
+      if (on && fokus) b.focus();
+    });
+    $("err").textContent = "";
+  }
+  $("grades").addEventListener("click", (e) => { const b = e.target.closest(".grade"); if (b) velg(b.dataset.id); });
+  // Piltaster i radiogruppa, som vanlige radioknapper.
+  $("grades").addEventListener("keydown", (e) => {
+    const i = knapper.indexOf(document.activeElement);
+    const steg = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (i < 0 || !steg) return;
+    e.preventDefault();
+    velg(knapper[(i + steg + knapper.length) % knapper.length].dataset.id, true);
+  });
+
+  $("form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const navn = $("navn").value.trim();
+    if (navn.length < 2) { $("err").textContent = "Skriv inn navnet ditt."; $("navn").focus(); return; }
+    if (!valgt) { $("err").textContent = "Velg beltet du har i dag."; knapper[0].focus(); return; }
+    $("submit").disabled = true; $("submit").textContent = "Sender …"; $("err").textContent = "";
+    try {
+      const r = await fetch("/api/pamelding", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ navn, grad: valgt, nettside: $("form").elements.nettside.value }),
+      });
+      const data = await r.json().catch(() => ({ feil: "Uventet svar fra serveren." }));
+      if (!r.ok) throw new Error(data.feil || "Noe gikk galt. Prøv igjen.");
+      const g = PENSUM.find((x) => x.id === valgt);
+      $("doneTitle").textContent = data.alleredePameldt ? `Du er allerede påmeldt, ${data.navn}!` : `Takk, ${data.navn}!`;
+      $("doneBelt").innerHTML = beltHtml(g);
+      $("doneText").innerHTML = `Du er påmeldt gradering med <b>${esc(g.belte.toLowerCase())}</b> (${esc(g.grad)}). Teoriprøven gjelder pensum for ${esc(g.grad)} og alt pensum før det.`;
+      $("form").classList.add("hidden"); $("done").classList.remove("hidden");
+      window.scrollTo(0, 0);
+    } catch (err) {
+      $("err").textContent = err.message === "Failed to fetch" ? "Fikk ikke kontakt med serveren. Sjekk nettet og prøv igjen." : err.message;
+    } finally {
+      $("submit").disabled = false; $("submit").textContent = "Meld meg på";
+    }
+  });
+
+  $("again").onclick = () => {
+    $("form").reset(); valgt = null; velg(null);
+    $("done").classList.add("hidden"); $("form").classList.remove("hidden");
+    $("navn").focus();
+  };
+})();
+</script>
+</body>
+</html>
